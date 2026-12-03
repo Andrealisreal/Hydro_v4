@@ -7,7 +7,7 @@ namespace hydro {
 /// @details Increment for changes to the firmware itself: fixes and small changes
 /// increment patch, compatible features increment minor, and breaking changes
 /// increment major. The commit number is not a software version.
-constexpr char kFirmwareVersion[] = "0.2.1";
+constexpr char kFirmwareVersion[] = "0.2.2";
 
 /// @brief Independent version of the embedded web interface.
 ///

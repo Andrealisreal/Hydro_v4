@@ -6,6 +6,7 @@
 #include <cstdint>
 
 #include "hydro/mqtt/mqtt_settings.hpp"
+#include "hydro/web/status_json.hpp"
 #include "hydro/web/status_store.hpp"
 
 #include <freertos/FreeRTOS.h>
@@ -120,7 +121,7 @@ private:
   EventRecord _event_queue[kEventQueueCapacity] = {};
   uint8_t _event_queue_head = 0;
   uint8_t _event_queue_count = 0;
-  char _payload[6144] = {};
+  char _payload[web::kStatusJsonCapacity] = {};
   char _topic[256] = {};
   char _client_id[64] = {};
 };

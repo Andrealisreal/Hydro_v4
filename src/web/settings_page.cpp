@@ -117,6 +117,41 @@ const char* calibrationText(const sensors::CalibrationSnapshot& calibration) noe
   return calibration.result_ok ? "завершена успешно" : "завершена с ошибкой";
 }
 
+void formatPhReading(const sensors::WaterQualitySnapshot& quality, char* out,
+                     size_t capacity) noexcept {
+  if (quality.ph_status != sensors::WaterQualityStatus::kOk) {
+    std::snprintf(out, capacity, "%s",
+                  quality.ph_status == sensors::WaterQualityStatus::kDisconnected
+                      ? "модуль не найден"
+                      : "нет данных");
+    return;
+  }
+  std::snprintf(out, capacity, "%u.%03u pH", static_cast<unsigned>(quality.ph_milli / 1000),
+                static_cast<unsigned>(quality.ph_milli % 1000));
+}
+
+void formatTdsReading(const sensors::WaterQualitySnapshot& quality, char* out,
+                      size_t capacity) noexcept {
+  if (quality.tds_status != sensors::WaterQualityStatus::kOk) {
+    std::snprintf(out, capacity, "%s",
+                  quality.tds_status == sensors::WaterQualityStatus::kDisconnected
+                      ? "модуль не найден"
+                      : "нет данных");
+    return;
+  }
+  std::snprintf(out, capacity, "%u ppm · EC %lu.%03lu мСм/см",
+                static_cast<unsigned>(quality.tds_ppm),
+                static_cast<unsigned long>(quality.tds_ec_milli_mscm / 1000U),
+                static_cast<unsigned long>(quality.tds_ec_milli_mscm % 1000U));
+}
+
+const char* phStabilityText(const sensors::WaterQualitySnapshot& quality) noexcept {
+  if (quality.ph_status != sensors::WaterQualityStatus::kOk) {
+    return "нет данных";
+  }
+  return quality.ph_stable ? "да" : "нет";
+}
+
 }  // namespace
 
 const char* settingsFieldLabel(settings::FieldId field) noexcept {
@@ -190,7 +225,7 @@ void formatFieldRejection(settings::FieldId field, char* out, size_t capacity) n
 bool formatSettingsPage(const StatusSnapshot& snapshot, const char* notice, bool notice_ok,
                         char* out, size_t capacity, size_t& length) noexcept {
   TextBuffer text(out, capacity);
-  char value[32];
+  char value[64];
   char label[48];
   char name[24];
   const settings::Settings& current = snapshot.settings;
@@ -246,6 +281,12 @@ bool formatSettingsPage(const StatusSnapshot& snapshot, const char* notice, bool
               "Обычно этап 1 выполняют в pH 4.00, этап 2 — в pH 9.18.");
   appendField(text, "pH для этапа 2", "ph_value_2", "number", "9.18",
               "step=\"0.001\" min=\"0\" max=\"14\"", nullptr);
+  formatPhReading(snapshot.water_quality, value, sizeof(value));
+  text.append("<p class=\"hint\">Текущее показание: <strong id=\"v-ph-current\">");
+  text.append(value);
+  text.append("</strong> · стабильно: <span id=\"v-ph-stable\">");
+  text.append(phStabilityText(snapshot.water_quality));
+  text.append("</span></p>\n");
   text.append(
       "<div class=\"row\"><span class=\"name\">Этап 1</span><button type=\"button\" "
       "onclick=\"calibrate('ph',1,this,'ph_value_1')\">Запустить</button><span "
@@ -266,6 +307,10 @@ bool formatSettingsPage(const StatusSnapshot& snapshot, const char* notice, bool
               "Обычно этапы выполняют в растворах 500 и 1500 ppm.");
   appendField(text, "PPM для этапа 2", "tds_value_2", "number", "1500", "min=\"0\" max=\"10000\"",
               nullptr);
+  formatTdsReading(snapshot.water_quality, value, sizeof(value));
+  text.append("<p class=\"hint\">Текущее показание: <strong id=\"v-tds-current\">");
+  text.append(value);
+  text.append("</strong></p>\n");
   text.append(
       "<div class=\"row\"><span class=\"name\">Этап 1</span><button type=\"button\" "
       "onclick=\"calibrate('tds',1,this,'tds_value_1')\">Запустить</button><span "
@@ -423,6 +468,19 @@ bool formatSettingsPage(const StatusSnapshot& snapshot, const char* notice, bool
       "var tn=document.getElementById('v-tds-calibration');if(pn){pn.textContent='Состояние: "
       "'+calibrationText(p);}"
       "if(tn){tn.textContent='Состояние: '+calibrationText(t);}"
+      "var "
+      "pc=document.getElementById('v-ph-current');if(pc){pc.textContent=p.status==='ok'&&p.milli!="
+      "null?"
+      "(p.milli/1000).toFixed(3)+' pH':(p.status==='disconnected'?'модуль не найден':'нет "
+      "данных');}"
+      "var "
+      "ps=document.getElementById('v-ph-stable');if(ps){ps.textContent=p.status==='ok'?(p.stable?'"
+      "да':'нет'):'нет данных';}"
+      "var "
+      "tc=document.getElementById('v-tds-current');if(tc){tc.textContent=t.status==='ok'&&t.ppm!="
+      "null?"
+      "t.ppm+' ppm'+(t.ec_milli_mscm!=null?' · EC '+(t.ec_milli_mscm/1000).toFixed(3)+' мСм/см':'')"
+      ":(t.status==='disconnected'?'модуль не найден':'нет данных');}"
       "var p1=document.getElementById('v-ph-cal-1'),p2=document.getElementById('v-ph-cal-2');"
       "var t1=document.getElementById('v-tds-cal-1'),t2=document.getElementById('v-tds-cal-2');"
       "if(p1){p1.textContent=p.calibration&&p.calibration.stage===1?' выполняется':'';}"

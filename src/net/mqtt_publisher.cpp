@@ -18,9 +18,9 @@ constexpr uint32_t kTaskPeriodMs = 50;
 constexpr uint32_t kStatusPeriodMs = 1000;
 constexpr uint32_t kEventObservePeriodMs = 50;
 constexpr uint32_t kBackoffMs[] = {5000, 10000, 20000, 30000};
-// Текущий status JSON занимает около 3,94 КБ. Запас 1 КБ покрывает заголовок
-// MQTT и небольшие изменения схемы, но не оставляет лишние 3 КБ в heap.
-constexpr uint16_t kPacketBufferSize = 5120;
+// Буфер должен покрывать полный HTTP/MQTT status JSON. PubSubClient требует
+// место также для MQTT-заголовка и имени topic, поэтому добавляем запас 256 Б.
+constexpr uint16_t kPacketBufferSize = static_cast<uint16_t>(web::kStatusJsonCapacity + 256U);
 constexpr uint16_t kKeepAliveSeconds = 30;
 // The broker is remote and the MQTT task is isolated from the control loop.
 // Two seconds is too short for a cold TLS handshake followed by CONNACK.

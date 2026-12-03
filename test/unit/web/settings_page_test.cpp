@@ -159,12 +159,24 @@ HYDRO_TEST(SettingsPage, Format_alarmLatched_showsBanner) {
 }
 
 HYDRO_TEST(SettingsPage, Format_pageDoesNotPollStatusWhileEditing) {
+  StatusSnapshot snapshot = makeSnapshot();
+  snapshot.water_quality.ph_status = hydro::sensors::WaterQualityStatus::kOk;
+  snapshot.water_quality.ph_present = true;
+  snapshot.water_quality.ph_milli = 7125;
+  snapshot.water_quality.ph_stable = true;
+  snapshot.water_quality.tds_status = hydro::sensors::WaterQualityStatus::kOk;
+  snapshot.water_quality.tds_present = true;
+  snapshot.water_quality.tds_ppm = 1250;
+  snapshot.water_quality.tds_ec_milli_mscm = 2500;
   char buffer[kSettingsPageCapacity] = {};
   size_t length = 0;
-  HYDRO_CHECK(formatSettingsPage(makeSnapshot(), nullptr, true, buffer, sizeof(buffer), length));
+  HYDRO_CHECK(formatSettingsPage(snapshot, nullptr, true, buffer, sizeof(buffer), length));
   HYDRO_CHECK(!contains(buffer, "http://"));
   HYDRO_CHECK(!contains(buffer, "https://"));
   HYDRO_CHECK(contains(buffer, "function calibrate"));
+  HYDRO_CHECK(contains(buffer, "id=\"v-ph-current\">7.125 pH"));
+  HYDRO_CHECK(contains(buffer, "id=\"v-ph-stable\">да</span>"));
+  HYDRO_CHECK(contains(buffer, "id=\"v-tds-current\">1250 ppm · EC 2.500 мСм/см"));
   HYDRO_CHECK(!contains(buffer, "POLL_MS=1000"));
 }
 
