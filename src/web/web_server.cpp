@@ -55,7 +55,8 @@ const char* statusReason(int code) noexcept {
 
 WebServer::WebServer(StatusStore& store, SettingsMailbox& mailbox, WifiSettingsMailbox& wifi_box,
                      ServiceMailbox& service_box, MqttMailbox& mqtt_box,
-                     update::UpdateMailbox& update_box, io::JournalReader* journal) noexcept
+                     update::UpdateMailbox& update_box, WaterQualityMailbox& water_quality_box,
+                     io::JournalReader* journal) noexcept
     : _http(kHttpPort),
       _store(store),
       _mailbox(mailbox),
@@ -63,6 +64,7 @@ WebServer::WebServer(StatusStore& store, SettingsMailbox& mailbox, WifiSettingsM
       _service_box(service_box),
       _mqtt_box(mqtt_box),
       _update_box(update_box),
+      _water_quality_box(water_quality_box),
       _journal(journal) {}
 
 bool WebServer::begin() noexcept {
@@ -82,6 +84,8 @@ bool WebServer::begin() noexcept {
   _http.on("/api/wifi/setup", HTTP_POST, [this]() { handleWifiSetup(); });
   _http.on("/mqtt", HTTP_GET, [this]() { handleMqttPage(); });
   _http.on("/api/mqtt", HTTP_POST, [this]() { handleMqttSave(); });
+  _http.on("/api/water-quality/calibration", HTTP_POST,
+           [this]() { handleWaterQualityCalibration(); });
   _http.on("/service", HTTP_GET, [this]() { handleServicePage(); });
   _http.on("/api/service", HTTP_POST, [this]() { handleServiceSave(); });
   _http.on("/log", HTTP_GET, [this]() { handleLogPage(); });
@@ -393,6 +397,40 @@ void WebServer::handleMqttSave() noexcept {
   }
 }
 
+void WebServer::handleWaterQualityCalibration() noexcept {
+  noteRequest("POST", "/api/water-quality/calibration");
+  _requests.fetch_add(1, std::memory_order_relaxed);
+
+  const String& body = _http.arg("plain");
+  WaterQualityCalibrationCommand command{};
+  if (body.length() == 0 || !parseWaterQualityCalibrationForm(
+                                body.c_str(), static_cast<size_t>(body.length()), command)) {
+    sendSettingsPage(400, "Калибровка отклонена: проверьте модуль, этап и значение раствора.",
+                     false);
+    return;
+  }
+
+  uint32_t sequence = 0;
+  if (!_water_quality_box.submit(command, sequence)) {
+    sendSettingsPage(409, "Калибровка уже запускается. Повторите через секунду.", false);
+    return;
+  }
+
+  WaterQualityCalibrationResult result{};
+  if (!waitForWaterQualityResult(sequence, result)) {
+    sendSettingsPage(503, "Контроллер не ответил на заявку калибровки. Повторите попытку.", false);
+    return;
+  }
+  if (result.status == WaterQualityCalibrationStatus::kAccepted) {
+    sendSettingsPage(
+        200, "Этап калибровки запущен. Следите за состоянием в этой странице и в диагностике.",
+        true);
+  } else {
+    sendSettingsPage(400, "Модуль не принял этап калибровки. Проверьте подключение и раствор.",
+                     false);
+  }
+}
+
 bool WebServer::waitForResult(uint32_t sequence, SettingsResult& result) noexcept {
   // Ожидание ограничено задачей веба: цикл управления просыпается каждые 10 мс,
   // поэтому ответ приходит за десятки миллисекунд.
@@ -405,6 +443,19 @@ bool WebServer::waitForResult(uint32_t sequence, SettingsResult& result) noexcep
     vTaskDelay(step);
   }
   return _mailbox.takeResult(sequence, result);
+}
+
+bool WebServer::waitForWaterQualityResult(uint32_t sequence,
+                                          WaterQualityCalibrationResult& result) noexcept {
+  const TickType_t step = pdMS_TO_TICKS(5);
+  const uint32_t steps = kResultTimeoutMs / 5U;
+  for (uint32_t attempt = 0; attempt < steps; ++attempt) {
+    if (_water_quality_box.takeResult(sequence, result)) {
+      return true;
+    }
+    vTaskDelay(step);
+  }
+  return _water_quality_box.takeResult(sequence, result);
 }
 
 void WebServer::sendServicePage(int code, const char* notice, bool notice_ok) noexcept {

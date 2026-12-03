@@ -17,6 +17,7 @@
 #include "hydro/io/gpio_status_led.hpp"
 #include "hydro/io/i2c_bus_probe.hpp"
 #include "hydro/io/iarduino_relay_bus.hpp"
+#include "hydro/io/iarduino_water_quality_sensor.hpp"
 #include "hydro/io/littlefs_journal.hpp"
 #include "hydro/io/mqtt_settings_store.hpp"
 #include "hydro/io/preferences_settings_store.hpp"
@@ -106,6 +107,7 @@ hydro::net::NtpClient g_ntp(g_time);
 hydro::io::Ds18b20Sensor g_temperature_sensor;
 hydro::io::Aht10Sensor g_aht10_sensor;
 hydro::io::I2cBusProbe g_i2c_probe;
+hydro::io::IarduinoWaterQualitySensor g_water_quality_sensor;
 hydro::sensors::SensorHub g_sensors(g_temperature_sensor, g_i2c_probe);
 
 #if defined(HYDRO_DIAG_WIFI_IMPACT)
@@ -192,9 +194,12 @@ hydro::web::MqttMailbox g_mqtt_box;
 /// @brief Команды сервисного режима: веб кладёт, цикл управления исполняет.
 hydro::web::ServiceMailbox g_service_box;
 
+/// @brief Заявки на запуск этапов калибровки pH/TDS.
+hydro::web::WaterQualityMailbox g_water_quality_box;
+
 /// @brief HTTP-сервер в отдельной задаче FreeRTOS (этапы P9–P11).
 hydro::web::WebServer g_web(g_status, g_settings_box, g_wifi_box, g_service_box, g_mqtt_box,
-                            g_update_box, &g_journal);
+                            g_update_box, g_water_quality_box, &g_journal);
 
 /// @brief MQTT transport task: reads snapshots, never controls loads.
 hydro::net::MqttPublisher g_mqtt(g_status);
@@ -543,6 +548,11 @@ void initTime() {
 /// @brief Инициализировать датчики и сообщить, что найдено.
 void initSensors() {
   g_i2c_probe.begin();
+  const bool water_quality_found = g_water_quality_sensor.begin();
+  Serial.printf(F("[sensors] pH 0x%02X/TDS 0x%02X: %s\n"),
+                static_cast<unsigned>(hydro::io::IarduinoWaterQualitySensor::kPhAddress),
+                static_cast<unsigned>(hydro::io::IarduinoWaterQualitySensor::kTdsAddress),
+                water_quality_found ? "found" : "NOT found");
   const bool climate_found = g_aht10_sensor.begin();
   Serial.printf(F("[sensors] AHT10 on I2C 0x%02X: %s\n"),
                 static_cast<unsigned>(hydro::io::Aht10Sensor::kAddress),
@@ -1327,6 +1337,7 @@ hydro::web::StatusSnapshot buildStatusSnapshot(uint32_t now_ms) {
   snapshot.i2c_mask = sensors.i2c.present_mask;
   snapshot.i2c_critical = sensors.critical_failure;
   snapshot.i2c_polls = sensors.i2c_polls;
+  snapshot.water_quality = g_water_quality_sensor.snapshot();
 
   // Применённое состояние, а не команда: у компрессора НЗ-контакт, поэтому
   // значение команды о состоянии нагрузки ничего не говорит (AGENTS.md §9.3.3).
@@ -1524,6 +1535,14 @@ struct PendingWifiResult {
 PendingWifiResult g_pending_wifi_result = {
     false, {0, hydro::web::WifiApplyStatus::kApplied, hydro::net::WifiValidationError::kNone}};
 
+struct PendingWaterQualityResult {
+  bool active;
+  hydro::web::WaterQualityCalibrationResult result;
+};
+
+PendingWaterQualityResult g_pending_water_quality_result = {
+    false, {0, hydro::web::WaterQualityCalibrationStatus::kAccepted}};
+
 /// @brief Забрать заявку на настройки и применить её.
 ///
 /// @details Заявку применяет цикл управления, а не задача веба: настройки
@@ -1578,6 +1597,35 @@ void publishSettingsResult() {
   }
   g_pending_result.active = false;
   g_settings_box.publishResult(g_pending_result.result);
+}
+
+/// @brief Забрать и запустить заявку на этап калибровки pH/TDS.
+void handleWaterQualityRequest() {
+  hydro::web::WaterQualityCalibrationCommand command{};
+  uint32_t sequence = 0;
+  if (!g_water_quality_box.take(command, sequence)) {
+    return;
+  }
+
+  const bool accepted =
+      g_water_quality_sensor.startCalibration(command.channel, command.stage, command.value);
+  g_pending_water_quality_result.active = true;
+  g_pending_water_quality_result.result.sequence = sequence;
+  g_pending_water_quality_result.result.status =
+      accepted ? hydro::web::WaterQualityCalibrationStatus::kAccepted
+               : hydro::web::WaterQualityCalibrationStatus::kRejected;
+  Serial.printf(F("[sensors] water-quality calibration %s, channel=%u, stage=%u\n"),
+                accepted ? "started" : "rejected", static_cast<unsigned>(command.channel),
+                static_cast<unsigned>(command.stage));
+}
+
+/// @brief Подтвердить заявку калибровки после публикации снимка.
+void publishWaterQualityResult() {
+  if (!g_pending_water_quality_result.active) {
+    return;
+  }
+  g_pending_water_quality_result.active = false;
+  g_water_quality_box.publishResult(g_pending_water_quality_result.result);
 }
 
 /// @brief Применить заявку сети только в управляющем цикле.
@@ -1969,6 +2017,10 @@ void loop() {
 
   g_sensors.update(now_ms);
   g_aht10_sensor.update(now_ms);
+  g_water_quality_sensor.update(
+      now_ms, g_sensors.temperatureC10(),
+      g_sensors.snapshot().temperature_status == hydro::sensors::TempStatus::kOk);
+  handleWaterQualityRequest();
   logSensors();
 
   // Правила безопасности пересчитываются каждый проход: поплавки — обычные
@@ -2069,6 +2121,7 @@ void loop() {
   // Подтверждения уходят вебу только после публикации снимка: браузер, получив
   // «выполнено», обязан увидеть новое состояние.
   publishSettingsResult();
+  publishWaterQualityResult();
   publishWifiResult();
   publishMqttResult();
   publishServiceResults();

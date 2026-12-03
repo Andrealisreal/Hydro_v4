@@ -87,6 +87,8 @@ env.BuildSources(
         "+<settings_mailbox.cpp>",
         "+<settings_form.cpp>",
         "+<settings_page.cpp>",
+        "+<water_quality_form.cpp>",
+        "+<water_quality_mailbox.cpp>",
         "+<wifi_form.cpp>",
         "+<wifi_mailbox.cpp>",
         "+<wifi_page.cpp>",

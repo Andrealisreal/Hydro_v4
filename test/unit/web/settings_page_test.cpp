@@ -164,9 +164,8 @@ HYDRO_TEST(SettingsPage, Format_pageDoesNotPollStatusWhileEditing) {
   HYDRO_CHECK(formatSettingsPage(makeSnapshot(), nullptr, true, buffer, sizeof(buffer), length));
   HYDRO_CHECK(!contains(buffer, "http://"));
   HYDRO_CHECK(!contains(buffer, "https://"));
-  HYDRO_CHECK(!contains(buffer, "<script>"));
+  HYDRO_CHECK(contains(buffer, "function calibrate"));
   HYDRO_CHECK(!contains(buffer, "POLL_MS=1000"));
-  HYDRO_CHECK(!contains(buffer, "fetch('/api/status'"));
 }
 
 HYDRO_TEST(SettingsPage, Format_page_endsWithClosingHtml) {

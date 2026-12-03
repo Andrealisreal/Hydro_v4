@@ -10,8 +10,8 @@ HYDRO_TEST(FirmwareVersion, isNotEmpty) {
   HYDRO_CHECK(std::strlen(hydro::kFirmwareVersion) > 0);
 }
 
-HYDRO_TEST(FirmwareVersion, currentReleaseIs020) {
-  HYDRO_CHECK_EQ(std::strcmp(hydro::kFirmwareVersion, "0.2.0"), 0);
+HYDRO_TEST(FirmwareVersion, currentReleaseIs021) {
+  HYDRO_CHECK_EQ(std::strcmp(hydro::kFirmwareVersion, "0.2.1"), 0);
 }
 
 HYDRO_TEST(FirmwareVersion, webVersionIsNotEmpty) {

@@ -72,6 +72,8 @@ class DataStoreTelemetryHistoryRepository(
             liquidTemperatureC10 = current.liquidTemperatureC10 ?: previous.liquidTemperatureC10,
             airTemperatureC10 = current.airTemperatureC10 ?: previous.airTemperatureC10,
             humidityCentiPercent = current.humidityCentiPercent ?: previous.humidityCentiPercent,
+            phMilli = current.phMilli ?: previous.phMilli,
+            tdsPpm = current.tdsPpm ?: previous.tdsPpm,
         )
 
     private companion object {

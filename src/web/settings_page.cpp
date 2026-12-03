@@ -107,6 +107,16 @@ const char* polarityValue(settings::FloatPolarity polarity) noexcept {
   return polarity == settings::FloatPolarity::kActiveHigh ? "high" : "low";
 }
 
+const char* calibrationText(const sensors::CalibrationSnapshot& calibration) noexcept {
+  if (calibration.active) {
+    return "выполняется";
+  }
+  if (!calibration.result_known) {
+    return "не запускалась";
+  }
+  return calibration.result_ok ? "завершена успешно" : "завершена с ошибкой";
+}
+
 }  // namespace
 
 const char* settingsFieldLabel(settings::FieldId field) noexcept {
@@ -223,6 +233,50 @@ bool formatSettingsPage(const StatusSnapshot& snapshot, const char* notice, bool
   appendField(text, "Выключение", "light_off", "time", value, nullptr,
               "Интервал может пересекать полночь.");
   text.append("</section>\n");
+
+  // Калибровка качества воды. Этапы запускаются отдельно: контроллер не
+  // блокирует HTTP во время стабилизации раствора.
+  text.append("<section>\n<h2>Калибровка pH</h2>\n");
+  text.append(
+      "<p class=\"hint\">Опустите щуп в раствор, дождитесь стабильного показания и запускайте "
+      "этап. "
+      "После завершения первого этапа промойте щуп перед вторым.</p>\n");
+  appendField(text, "pH для этапа 1", "ph_value_1", "number", "4.00",
+              "step=\"0.001\" min=\"0\" max=\"14\"",
+              "Обычно этап 1 выполняют в pH 4.00, этап 2 — в pH 9.18.");
+  appendField(text, "pH для этапа 2", "ph_value_2", "number", "9.18",
+              "step=\"0.001\" min=\"0\" max=\"14\"", nullptr);
+  text.append(
+      "<div class=\"row\"><span class=\"name\">Этап 1</span><button type=\"button\" "
+      "onclick=\"calibrate('ph',1,this,'ph_value_1')\">Запустить</button><span "
+      "id=\"v-ph-cal-1\"></span></div>\n");
+  text.append(
+      "<div class=\"row\"><span class=\"name\">Этап 2</span><button type=\"button\" "
+      "onclick=\"calibrate('ph',2,this,'ph_value_2')\">Запустить</button><span "
+      "id=\"v-ph-cal-2\"></span></div>\n");
+  text.append("<p class=\"hint\" id=\"v-ph-calibration\">Состояние: ");
+  text.append(calibrationText(snapshot.water_quality.ph_calibration));
+  text.append("</p>\n</section>\n");
+
+  text.append("<section>\n<h2>Калибровка TDS</h2>\n");
+  text.append(
+      "<p class=\"hint\">Шкала 500: значение PPM рассчитывается как EC × 500. "
+      "Используйте растворы с известной концентрацией и промывайте щуп между этапами.</p>\n");
+  appendField(text, "PPM для этапа 1", "tds_value_1", "number", "500", "min=\"0\" max=\"10000\"",
+              "Обычно этапы выполняют в растворах 500 и 1500 ppm.");
+  appendField(text, "PPM для этапа 2", "tds_value_2", "number", "1500", "min=\"0\" max=\"10000\"",
+              nullptr);
+  text.append(
+      "<div class=\"row\"><span class=\"name\">Этап 1</span><button type=\"button\" "
+      "onclick=\"calibrate('tds',1,this,'tds_value_1')\">Запустить</button><span "
+      "id=\"v-tds-cal-1\"></span></div>\n");
+  text.append(
+      "<div class=\"row\"><span class=\"name\">Этап 2</span><button type=\"button\" "
+      "onclick=\"calibrate('tds',2,this,'tds_value_2')\">Запустить</button><span "
+      "id=\"v-tds-cal-2\"></span></div>\n");
+  text.append("<p class=\"hint\" id=\"v-tds-calibration\">Состояние: ");
+  text.append(calibrationText(snapshot.water_quality.tds_calibration));
+  text.append("</p>\n</section>\n");
 
   // Оценка климата.
   text.append("<section>\n<h2>Оценка климата</h2>\n");
@@ -358,8 +412,37 @@ bool formatSettingsPage(const StatusSnapshot& snapshot, const char* notice, bool
   text.append("<div class=\"submit\"><button type=\"submit\">Сохранить</button></div>\n");
   text.append(
       "</form></main>\n<footer>Настройки сохраняются целиком: неверное значение отклоняет весь "
-      "набор, остальные параметры не меняются. Автоматическое обновление отключено, чтобы "
-      "вводимые значения не перезаписывались.</footer>\n</body>\n</html>\n");
+      "набор, остальные параметры не меняются. Калибровка запускается отдельной заявкой "
+      "и не изменяет расписания.</footer>\n<script>function calibrationText(c){if(!c){return 'нет "
+      "данных';}"
+      "if(c.active){return 'выполняется, этап '+c.stage;}"
+      "if(!c.result_known){return 'не запускалась';}return c.result_ok?'завершена "
+      "успешно':'ошибка';}"
+      "function updateCalibration(j){var q=j.water_quality||{};"
+      "var p=q.ph||{},t=q.tds||{};var pn=document.getElementById('v-ph-calibration');"
+      "var tn=document.getElementById('v-tds-calibration');if(pn){pn.textContent='Состояние: "
+      "'+calibrationText(p);}"
+      "if(tn){tn.textContent='Состояние: '+calibrationText(t);}"
+      "var p1=document.getElementById('v-ph-cal-1'),p2=document.getElementById('v-ph-cal-2');"
+      "var t1=document.getElementById('v-tds-cal-1'),t2=document.getElementById('v-tds-cal-2');"
+      "if(p1){p1.textContent=p.calibration&&p.calibration.stage===1?' выполняется':'';}"
+      "if(p2){p2.textContent=p.calibration&&p.calibration.stage===2?' выполняется':'';}"
+      "if(t1){t1.textContent=t.calibration&&t.calibration.stage===1?' выполняется':'';}"
+      "if(t2){t2.textContent=t.calibration&&t.calibration.stage===2?' выполняется':'';}}"
+      "function calibrate(channel,stage,button,name){"
+      "var value=button.closest('section').querySelector('input[name=\\\"'+name+'\\\"]').value;"
+      "var "
+      "body='channel='+encodeURIComponent(channel)+'\\n'+'stage='+stage+'\\n'+'value='+"
+      "encodeURIComponent(value);"
+      "button.disabled=true;fetch('/api/water-quality/"
+      "calibration',{method:'POST',headers:{'Content-Type':'text/plain'},body:body})"
+      ".then(function(r){return "
+      "r.text();}).then(function(){button.disabled=false;window.location.reload();})"
+      ".catch(function(){button.disabled=false;});}"
+      "if(window.fetch){window.setInterval(function(){fetch('/api/"
+      "status',{cache:'no-store'}).then(function(r){return "
+      "r.json();}).then(updateCalibration).catch(function(){});},1000);}"
+      "</script>\n</body>\n</html>\n");
 
   length = text.length();
   return text.ok();

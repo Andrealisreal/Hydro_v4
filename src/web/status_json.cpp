@@ -5,6 +5,7 @@
 #include "hydro/sensors/climate.hpp"
 #include "hydro/sensors/i2c_devices.hpp"
 #include "hydro/sensors/temperature.hpp"
+#include "hydro/sensors/water_quality.hpp"
 #include "hydro/time/time_manager.hpp"
 #include "hydro/web/detail/text_buffer.hpp"
 
@@ -265,6 +266,64 @@ bool formatStatusJson(const StatusSnapshot& snapshot, char* out, size_t capacity
                static_cast<unsigned long>(snapshot.climate_reads),
                static_cast<unsigned long>(snapshot.climate_updates),
                static_cast<unsigned long>(snapshot.climate_failures));
+
+  // pH и TDS/EC: показания и низкоуровневые параметры модулей публикуются
+  // вместе, чтобы диагностика не обращалась к I²C из HTTP-задачи.
+  const sensors::WaterQualitySnapshot& quality = snapshot.water_quality;
+  text.append(",\"water_quality\":{\"ppm_scale\":500,\"reads\":");
+  text.appendf("%lu,\"updates\":%lu,\"failures\":%lu,\"last_update_ms\":%lu",
+               static_cast<unsigned long>(quality.reads),
+               static_cast<unsigned long>(quality.updates),
+               static_cast<unsigned long>(quality.failures),
+               static_cast<unsigned long>(quality.last_update_ms));
+  text.append(",\"ph\":{\"status\":\"");
+  text.append(sensors::toString(quality.ph_status));
+  text.append("\",\"present\":");
+  text.append(quality.ph_present ? "true" : "false");
+  text.appendf(
+      ",\"milli\":%d,\"stable\":%s,\"version\":%u,\"known_milli_1\":%u,"
+      "\"known_milli_2\":%u,\"ky_milli\":%u,\"vstp_centi_mv\":%u,"
+      "\"phn_milli\":%u,\"vin_mv\":%u,\"vout_mv\":%u,\"vn_mv\":%u",
+      static_cast<int>(quality.ph_milli), quality.ph_stable ? "true" : "false",
+      static_cast<unsigned>(quality.ph_version), static_cast<unsigned>(quality.ph_known_milli[0]),
+      static_cast<unsigned>(quality.ph_known_milli[1]), static_cast<unsigned>(quality.ph_ky_milli),
+      static_cast<unsigned>(quality.ph_vstp_centi_mv), static_cast<unsigned>(quality.ph_phn_milli),
+      static_cast<unsigned>(quality.ph_vin_millivolt),
+      static_cast<unsigned>(quality.ph_vout_millivolt),
+      static_cast<unsigned>(quality.ph_vn_millivolt));
+  text.append(",\"calibration\":{");
+  appendBool(text, "active", quality.ph_calibration.active);
+  text.appendf(",\"stage\":%u,\"info\":%u,\"result_known\":%s,\"result_ok\":%s}",
+               static_cast<unsigned>(quality.ph_calibration.stage),
+               static_cast<unsigned>(quality.ph_calibration.info),
+               quality.ph_calibration.result_known ? "true" : "false",
+               quality.ph_calibration.result_ok ? "true" : "false");
+  text.append("},\"tds\":{\"status\":\"");
+  text.append(sensors::toString(quality.tds_status));
+  text.append("\",\"present\":");
+  text.append(quality.tds_present ? "true" : "false");
+  text.appendf(
+      ",\"ppm\":%u,\"module_ppm\":%u,\"ec_milli_mscm\":%lu,"
+      "\"s_milli_mscm\":%lu,\"ro_ohm\":%lu,\"vout_mv\":%u,"
+      "\"temperature_c10\":%d,\"version\":%u,\"known_ppm_1\":%u,"
+      "\"known_ppm_2\":%u,\"frequency_hz\":%u,\"kp_centi\":%u",
+      static_cast<unsigned>(quality.tds_ppm), static_cast<unsigned>(quality.tds_module_ppm),
+      static_cast<unsigned long>(quality.tds_ec_milli_mscm),
+      static_cast<unsigned long>(quality.tds_s_milli_mscm),
+      static_cast<unsigned long>(quality.tds_ro_ohm),
+      static_cast<unsigned>(quality.tds_vout_millivolt),
+      static_cast<int>(quality.tds_temperature_c10), static_cast<unsigned>(quality.tds_version),
+      static_cast<unsigned>(quality.tds_known_ppm[0]),
+      static_cast<unsigned>(quality.tds_known_ppm[1]),
+      static_cast<unsigned>(quality.tds_frequency_hz), static_cast<unsigned>(quality.tds_kp_centi));
+  text.append(",\"calibration\":{");
+  appendBool(text, "active", quality.tds_calibration.active);
+  text.appendf(",\"stage\":%u,\"info\":%u,\"result_known\":%s,\"result_ok\":%s}",
+               static_cast<unsigned>(quality.tds_calibration.stage),
+               static_cast<unsigned>(quality.tds_calibration.info),
+               quality.tds_calibration.result_known ? "true" : "false",
+               quality.tds_calibration.result_ok ? "true" : "false");
+  text.append("}}");
 
   text.append(",\"i2c\":{\"mask\":");
   text.appendf("%u", static_cast<unsigned>(snapshot.i2c_mask));

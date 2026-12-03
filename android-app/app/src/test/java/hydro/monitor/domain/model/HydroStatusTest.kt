@@ -48,6 +48,8 @@ class HydroStatusTest {
         assertEquals(247, status.climate?.temperatureC10)
         assertEquals(58.34, status.climate?.humidityPercent)
         assertEquals(true, status.climate?.present)
+        assertEquals(7.125, status.waterQuality?.ph?.value)
+        assertEquals(1250, status.waterQuality?.tds?.ppm)
 
         assertEquals(0, status.i2c?.mask)
         assertEquals(true, status.i2c?.critical)

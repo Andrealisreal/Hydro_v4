@@ -11,7 +11,7 @@ namespace web {
 ///
 /// @details Страница содержит только операторское состояние и собирается
 /// целиком в статическом буфере без динамической памяти.
-constexpr size_t kMonitorPageCapacity = 14336;
+constexpr size_t kMonitorPageCapacity = 18432;
 
 /// @brief Сформировать страницу монитора (план §P9, §4.2).
 ///

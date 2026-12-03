@@ -12,7 +12,7 @@ namespace web {
 /// @details Значение покрывает худший случай: максимальные числа, SSID из 32
 /// знаков, все разделы. Проверяется host-тестом, поэтому при добавлении полей
 /// нехватка буфера выяснится до прошивки.
-constexpr size_t kStatusJsonCapacity = 7168;
+constexpr size_t kStatusJsonCapacity = 12288;
 
 /// @brief Сформировать снимок состояния в JSON.
 ///

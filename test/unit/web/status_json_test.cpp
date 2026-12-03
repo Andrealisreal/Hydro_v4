@@ -56,6 +56,15 @@ StatusSnapshot makeSnapshot() {
   snapshot.climate_present = true;
   snapshot.climate_temperature_c10 = 247;
   snapshot.climate_humidity_centi_percent = 5834;
+  snapshot.water_quality.ph_status = hydro::sensors::WaterQualityStatus::kOk;
+  snapshot.water_quality.ph_present = true;
+  snapshot.water_quality.ph_milli = 7125;
+  snapshot.water_quality.tds_status = hydro::sensors::WaterQualityStatus::kOk;
+  snapshot.water_quality.tds_present = true;
+  snapshot.water_quality.tds_ppm = 1250;
+  snapshot.water_quality.tds_module_ppm = 1248;
+  snapshot.water_quality.tds_ec_milli_mscm = 2500;
+  snapshot.water_quality.tds_kp_centi = 50;
 
   snapshot.load_light = true;
   snapshot.load_fans = true;
@@ -228,6 +237,16 @@ HYDRO_TEST(StatusJson, Format_fullSnapshot_containsAllSections) {
   HYDRO_CHECK(contains(buffer, "\"last_connect_error\":-4"));
   HYDRO_CHECK(contains(buffer, "\"last_tls_error\":-9984"));
   HYDRO_CHECK_EQ(length, std::strlen(buffer));
+}
+
+HYDRO_TEST(StatusJson, Format_waterQuality_containsCurrentValuesAndScale) {
+  char buffer[kStatusJsonCapacity] = {};
+  size_t length = 0;
+  HYDRO_CHECK(formatStatusJson(makeSnapshot(), buffer, sizeof(buffer), length));
+  HYDRO_CHECK(contains(buffer, "\"water_quality\":{\"ppm_scale\":500"));
+  HYDRO_CHECK(contains(buffer, "\"milli\":7125"));
+  HYDRO_CHECK(contains(buffer, "\"ppm\":1250"));
+  HYDRO_CHECK(contains(buffer, "\"ec_milli_mscm\":2500"));
 }
 
 /// @brief HTTP transport receives exactly the formatted JSON body length.

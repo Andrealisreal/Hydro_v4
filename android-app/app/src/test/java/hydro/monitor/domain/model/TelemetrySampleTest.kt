@@ -11,6 +11,10 @@ class TelemetrySampleTest {
             schemaVersion = 1,
             temperature = TemperatureInfo(status = "ok", c10 = 196),
             climate = ClimateInfo(status = "disconnected", temperatureC10 = 247, humidityCentiPercent = 5834),
+            waterQuality = WaterQualityInfo(
+                ph = PhInfo(status = "ok", milli = 7125),
+                tds = TdsInfo(status = "ok", ppm = 1250),
+            ),
         )
 
         val sample = TelemetrySample.fromStatus(status, 123_456L)
@@ -18,6 +22,8 @@ class TelemetrySampleTest {
         assertEquals(196, sample?.liquidTemperatureC10)
         assertNull(sample?.airTemperatureC10)
         assertNull(sample?.humidityCentiPercent)
+        assertEquals(7125, sample?.phMilli)
+        assertEquals(1250, sample?.tdsPpm)
     }
 
     @Test

@@ -11,6 +11,8 @@ enum class I2cRole : uint8_t {
   kHeaterPump = 1,  ///< Модуль 0x09: нагреватель (K1) и компрессор (K2, НЗ).
   kFanPump = 2,     ///< Модуль 0x10: вентиляторы (K1) и насос (K2, ШИМ).
   kRtc = 3,         ///< DS1307 0x68: часы реального времени.
+  kPh = 4,          ///< Модуль pH 0x11.
+  kTds = 5,         ///< Модуль TDS/EC 0x12.
 };
 
 /// @brief Описание ожидаемого устройства на шине.
@@ -22,7 +24,7 @@ struct I2cDeviceSpec {
 };
 
 /// @brief Число ожидаемых устройств.
-constexpr uint8_t kI2cDeviceCount = 4;
+constexpr uint8_t kI2cDeviceCount = 6;
 
 /// @brief Таблица ожидаемых устройств (AGENTS.md §9.2).
 ///
@@ -30,10 +32,9 @@ constexpr uint8_t kI2cDeviceCount = 4;
 /// 0x10: при потере связи нагрузки переводятся в безопасное состояние
 /// (AGENTS.md §9.3.6). Свет и RTC не критичны для безопасности.
 constexpr I2cDeviceSpec kI2cDevices[kI2cDeviceCount] = {
-    {0x08, I2cRole::kLight, false, "light"},
-    {0x09, I2cRole::kHeaterPump, true, "heater_pump"},
-    {0x10, I2cRole::kFanPump, true, "fan_pump"},
-    {0x68, I2cRole::kRtc, false, "rtc"},
+    {0x08, I2cRole::kLight, false, "light"},     {0x09, I2cRole::kHeaterPump, true, "heater_pump"},
+    {0x10, I2cRole::kFanPump, true, "fan_pump"}, {0x68, I2cRole::kRtc, false, "rtc"},
+    {0x11, I2cRole::kPh, false, "ph"},           {0x12, I2cRole::kTds, false, "tds"},
 };
 
 /// @brief Состояние одного устройства.

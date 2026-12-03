@@ -14,7 +14,7 @@ namespace web {
 /// @details 29 полей с русскими подписями и общими стилями: реальный размер
 /// около 7 КБ (кириллица — два байта на символ). Худший случай проверяется
 /// host-тестом.
-constexpr size_t kSettingsPageCapacity = 16384;
+constexpr size_t kSettingsPageCapacity = 24576;
 
 /// @brief Сформировать страницу настроек (план §P10).
 ///

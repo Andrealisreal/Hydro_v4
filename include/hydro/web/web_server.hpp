@@ -22,6 +22,8 @@
 #include "hydro/web/settings_page.hpp"
 #include "hydro/web/status_json.hpp"
 #include "hydro/web/status_store.hpp"
+#include "hydro/web/water_quality_form.hpp"
+#include "hydro/web/water_quality_mailbox.hpp"
 #include "hydro/web/wifi_form.hpp"
 #include "hydro/web/wifi_mailbox.hpp"
 #include "hydro/web/wifi_page.hpp"
@@ -98,7 +100,7 @@ public:
   /// @param journal Чтение файла журнала; nullptr — файл недоступен.
   WebServer(StatusStore& store, SettingsMailbox& mailbox, WifiSettingsMailbox& wifi_box,
             ServiceMailbox& service_box, MqttMailbox& mqtt_box, update::UpdateMailbox& update_box,
-            io::JournalReader* journal) noexcept;
+            WaterQualityMailbox& water_quality_box, io::JournalReader* journal) noexcept;
 
   /// @brief Зарегистрировать маршруты, поднять сервер и создать задачу.
   /// @return `false`, если задачу создать не удалось.
@@ -142,6 +144,7 @@ private:
   void handleWifiSetup() noexcept;
   void handleMqttPage() noexcept;
   void handleMqttSave() noexcept;
+  void handleWaterQualityCalibration() noexcept;
   void handleServicePage() noexcept;
   void handleServiceSave() noexcept;
   void handleLogPage() noexcept;
@@ -174,6 +177,7 @@ private:
   bool waitForServiceResult(uint32_t sequence, ServiceResult& result) noexcept;
   bool waitForMqttResult(uint32_t sequence, MqttResult& result) noexcept;
   bool waitForWifiResult(uint32_t sequence, WifiResult& result) noexcept;
+  bool waitForWaterQualityResult(uint32_t sequence, WaterQualityCalibrationResult& result) noexcept;
   bool waitForUpdateResult(uint32_t sequence, update::UpdateResult& result) noexcept;
   bool submitUpdateCommand(update::UpdateCommand& command, update::UpdateResult& result) noexcept;
   void abortUpdateUpload() noexcept;
@@ -192,6 +196,7 @@ private:
   ServiceMailbox& _service_box;
   MqttMailbox& _mqtt_box;
   update::UpdateMailbox& _update_box;
+  WaterQualityMailbox& _water_quality_box;
   io::JournalReader* _journal;
   char _buffer[kResponseBufferSize];
   std::atomic<bool> _started{false};

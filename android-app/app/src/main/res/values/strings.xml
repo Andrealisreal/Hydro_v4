@@ -206,6 +206,8 @@
     <string name="dashboard_climate_temperature_state">Состояние температуры</string>
     <string name="dashboard_climate_humidity_state">Состояние влажности</string>
     <string name="dashboard_temperature_warning">Предупреждение температуры</string>
+    <string name="dashboard_ph">pH жидкости</string>
+    <string name="dashboard_tds_ppm">TDS / PPM (шкала 500)</string>
     <string name="dashboard_low_level">Минимальный уровень</string>
     <string name="dashboard_high_level">Максимальный уровень</string>
     <string name="dashboard_overflow">Перелив</string>
@@ -224,7 +226,8 @@
     <string name="dashboard_i2c_fan">Модуль вентиляторов/насоса · 0x10</string>
     <string name="dashboard_i2c_rtc">Часы RTC DS1307 · 0x68</string>
     <string name="dashboard_i2c_aht10">AHT10 · 0x38</string>
-    <string name="dashboard_i2c_bus">Шина</string>
+    <string name="dashboard_i2c_ph">Модуль pH · 0x11</string>
+    <string name="dashboard_i2c_tds">Модуль TDS · 0x12</string>
     <string name="dashboard_low_level_alarm">Авария низкого уровня</string>
     <string name="dashboard_latched">защёлкнута</string>
     <string name="dashboard_pump_allowed">Насос разрешён</string>
@@ -250,6 +253,10 @@
     <string name="chart_humidity">Влажность воздуха</string>
     <string name="chart_temperature_unit">°C</string>
     <string name="chart_humidity_unit">%</string>
+    <string name="chart_ph">pH жидкости</string>
+    <string name="chart_ph_unit">pH</string>
+    <string name="chart_tds_ppm">TDS по шкале 500</string>
+    <string name="chart_ppm_unit">ppm</string>
     <string name="chart_no_metric_data">Для этого показателя нет достоверных данных.</string>
     <string name="event_pump_started">Полив начался</string>
     <string name="event_pump_stopped">Полив завершён</string>

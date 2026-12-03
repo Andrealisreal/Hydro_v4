@@ -10,12 +10,14 @@ data class TelemetrySample(
     @SerialName("liquid_temperature_c10") val liquidTemperatureC10: Int? = null,
     @SerialName("air_temperature_c10") val airTemperatureC10: Int? = null,
     @SerialName("humidity_centi_percent") val humidityCentiPercent: Int? = null,
+    @SerialName("ph_milli") val phMilli: Int? = null,
+    @SerialName("tds_ppm") val tdsPpm: Int? = null,
 ) {
     fun bucketStartMs(): Long = timestampMs / SAMPLE_INTERVAL_MS * SAMPLE_INTERVAL_MS
 
     fun hasValue(): Boolean = liquidTemperatureC10 != null ||
-        airTemperatureC10 != null ||
-        humidityCentiPercent != null
+        airTemperatureC10 != null || humidityCentiPercent != null ||
+        phMilli != null || tdsPpm != null
 
     companion object {
         const val RETENTION_MS = 48L * 60L * 60L * 1_000L
@@ -32,6 +34,8 @@ data class TelemetrySample(
                 liquidTemperatureC10 = liquid,
                 airTemperatureC10 = climate?.temperatureC10,
                 humidityCentiPercent = climate?.humidityCentiPercent,
+                phMilli = status.waterQuality?.ph?.takeIf { it.status == "ok" }?.milli,
+                tdsPpm = status.waterQuality?.tds?.takeIf { it.status == "ok" }?.ppm,
             )
             return sample.takeIf(TelemetrySample::hasValue)
         }

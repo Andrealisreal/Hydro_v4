@@ -462,8 +462,74 @@ bool formatDiagnosticsPage(const StatusSnapshot& snapshot, char* out, size_t cap
             presentText(isDevicePresent(snapshot, 1)));
   appendRow(text, "Модуль 0x10 (насос)", "v-i2c-fan", presentText(isDevicePresent(snapshot, 2)));
   appendRow(text, "Часы 0x68", "v-i2c-rtc", presentText(isDevicePresent(snapshot, 3)));
+  appendRow(text, "pH 0x11", "v-i2c-ph", presentText(snapshot.water_quality.ph_present));
+  appendRow(text, "TDS 0x12", "v-i2c-tds", presentText(snapshot.water_quality.tds_present));
   std::snprintf(value, sizeof(value), "%lu", static_cast<unsigned long>(snapshot.i2c_polls));
   appendRow(text, "Опросов шины", "v-i2c-polls", value);
+  text.append("</dl>\n</section>\n");
+
+  text.append("<section>\n<h2>Качество воды · pH и TDS</h2>\n<dl>\n");
+  appendRow(text, "pH: состояние", "v-water-ph-status",
+            sensors::toString(snapshot.water_quality.ph_status));
+  appendRow(text, "pH: модуль найден", "v-water-ph-present",
+            presentText(snapshot.water_quality.ph_present));
+  std::snprintf(value, sizeof(value), "%u.%03u",
+                static_cast<unsigned>(snapshot.water_quality.ph_milli / 1000),
+                static_cast<unsigned>(snapshot.water_quality.ph_milli % 1000));
+  appendRow(text, "pH: текущее", "v-water-ph-value", value);
+  appendRow(text, "pH: показания стабильны", "v-water-ph-stable",
+            snapshot.water_quality.ph_stable ? "да" : "нет");
+  std::snprintf(value, sizeof(value), "%u.%03u / %u.%03u",
+                static_cast<unsigned>(snapshot.water_quality.ph_known_milli[0] / 1000),
+                static_cast<unsigned>(snapshot.water_quality.ph_known_milli[0] % 1000),
+                static_cast<unsigned>(snapshot.water_quality.ph_known_milli[1] / 1000),
+                static_cast<unsigned>(snapshot.water_quality.ph_known_milli[1] % 1000));
+  appendRow(text, "pH: растворы калибровки", "v-water-ph-known", value);
+  std::snprintf(value, sizeof(value), "%u / %u",
+                static_cast<unsigned>(snapshot.water_quality.ph_calibration.stage),
+                static_cast<unsigned>(snapshot.water_quality.ph_calibration.info));
+  appendRow(text, "pH: калибровка (этап/инфо)", "v-water-ph-calibration", value);
+  appendRow(text, "pH: результат калибровки", "v-water-ph-calibration-result",
+            snapshot.water_quality.ph_calibration.active
+                ? "выполняется"
+                : (snapshot.water_quality.ph_calibration.result_known
+                       ? (snapshot.water_quality.ph_calibration.result_ok ? "успешно" : "ошибка")
+                       : "нет результата"));
+  std::snprintf(value, sizeof(value), "%u ppm",
+                static_cast<unsigned>(snapshot.water_quality.tds_ppm));
+  appendRow(text, "TDS: PPM по шкале 500", "v-water-ppm-value", value);
+  std::snprintf(value, sizeof(value), "%u ppm",
+                static_cast<unsigned>(snapshot.water_quality.tds_module_ppm));
+  appendRow(text, "TDS: PPM модуля", "v-water-tds-module", value);
+  std::snprintf(value, sizeof(value), "%lu.%03lu мСм/см",
+                static_cast<unsigned long>(snapshot.water_quality.tds_ec_milli_mscm / 1000u),
+                static_cast<unsigned long>(snapshot.water_quality.tds_ec_milli_mscm % 1000u));
+  appendRow(text, "TDS: EC", "v-water-ec", value);
+  std::snprintf(value, sizeof(value), "%lu Ом",
+                static_cast<unsigned long>(snapshot.water_quality.tds_ro_ohm));
+  appendRow(text, "TDS: сопротивление", "v-water-ro", value);
+  std::snprintf(value, sizeof(value), "%u Гц · Kp %u.%02u",
+                static_cast<unsigned>(snapshot.water_quality.tds_frequency_hz),
+                static_cast<unsigned>(snapshot.water_quality.tds_kp_centi / 100),
+                static_cast<unsigned>(snapshot.water_quality.tds_kp_centi % 100));
+  appendRow(text, "TDS: частота и коэффициент", "v-water-tds-settings", value);
+  appendRow(text, "TDS: модуль найден", "v-water-tds-present",
+            presentText(snapshot.water_quality.tds_present));
+  std::snprintf(value, sizeof(value), "%u / %u",
+                static_cast<unsigned>(snapshot.water_quality.tds_calibration.stage),
+                static_cast<unsigned>(snapshot.water_quality.tds_calibration.info));
+  appendRow(text, "TDS: калибровка (этап/инфо)", "v-water-tds-calibration", value);
+  appendRow(text, "TDS: результат калибровки", "v-water-tds-calibration-result",
+            snapshot.water_quality.tds_calibration.active
+                ? "выполняется"
+                : (snapshot.water_quality.tds_calibration.result_known
+                       ? (snapshot.water_quality.tds_calibration.result_ok ? "успешно" : "ошибка")
+                       : "нет результата"));
+  std::snprintf(value, sizeof(value), "%lu / %lu / %lu",
+                static_cast<unsigned long>(snapshot.water_quality.reads),
+                static_cast<unsigned long>(snapshot.water_quality.updates),
+                static_cast<unsigned long>(snapshot.water_quality.failures));
+  appendRow(text, "pH/TDS: чтения/успехи/ошибки", "v-water-counters", value);
   text.append("</dl>\n</section>\n");
 
   // Нагрузки. Если модуль не отвечает, состояние нагрузки неизвестно: писать

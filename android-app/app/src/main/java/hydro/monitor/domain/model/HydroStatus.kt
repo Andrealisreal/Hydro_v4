@@ -26,6 +26,7 @@ data class HydroStatus(
     @SerialName("time") val time: TimeInfo? = null,
     @SerialName("temperature") val temperature: TemperatureInfo? = null,
     @SerialName("climate") val climate: ClimateInfo? = null,
+    @SerialName("water_quality") val waterQuality: WaterQualityInfo? = null,
     @SerialName("i2c") val i2c: I2cInfo? = null,
     @SerialName("loads") val loads: LoadsInfo? = null,
     @SerialName("automation") val automation: AutomationInfo? = null,
@@ -117,6 +118,66 @@ data class ClimateInfo(
 }
 
 @Serializable
+data class WaterQualityInfo(
+    @SerialName("ppm_scale") val ppmScale: Int? = null,
+    @SerialName("reads") val reads: Long? = null,
+    @SerialName("updates") val updates: Long? = null,
+    @SerialName("failures") val failures: Long? = null,
+    @SerialName("last_update_ms") val lastUpdateMs: Long? = null,
+    @SerialName("ph") val ph: PhInfo? = null,
+    @SerialName("tds") val tds: TdsInfo? = null,
+)
+
+@Serializable
+data class PhInfo(
+    @SerialName("status") val status: String? = null,
+    @SerialName("present") val present: Boolean? = null,
+    @SerialName("milli") val milli: Int? = null,
+    @SerialName("stable") val stable: Boolean? = null,
+    @SerialName("version") val version: Int? = null,
+    @SerialName("known_milli_1") val knownMilli1: Int? = null,
+    @SerialName("known_milli_2") val knownMilli2: Int? = null,
+    @SerialName("ky_milli") val kyMilli: Int? = null,
+    @SerialName("vstp_centi_mv") val vstpCentiMv: Int? = null,
+    @SerialName("phn_milli") val phnMilli: Int? = null,
+    @SerialName("vin_mv") val vinMv: Int? = null,
+    @SerialName("vout_mv") val voutMv: Int? = null,
+    @SerialName("vn_mv") val vnMv: Int? = null,
+    @SerialName("calibration") val calibration: CalibrationInfo? = null,
+) {
+    val value: Double?
+        get() = if (status == "ok" && milli != null) milli / 1000.0 else null
+}
+
+@Serializable
+data class TdsInfo(
+    @SerialName("status") val status: String? = null,
+    @SerialName("present") val present: Boolean? = null,
+    @SerialName("ppm") val ppm: Int? = null,
+    @SerialName("module_ppm") val modulePpm: Int? = null,
+    @SerialName("ec_milli_mscm") val ecMilliMscm: Long? = null,
+    @SerialName("s_milli_mscm") val sMilliMscm: Long? = null,
+    @SerialName("ro_ohm") val roOhm: Long? = null,
+    @SerialName("vout_mv") val voutMv: Int? = null,
+    @SerialName("temperature_c10") val temperatureC10: Int? = null,
+    @SerialName("version") val version: Int? = null,
+    @SerialName("known_ppm_1") val knownPpm1: Int? = null,
+    @SerialName("known_ppm_2") val knownPpm2: Int? = null,
+    @SerialName("frequency_hz") val frequencyHz: Int? = null,
+    @SerialName("kp_centi") val kpCenti: Int? = null,
+    @SerialName("calibration") val calibration: CalibrationInfo? = null,
+)
+
+@Serializable
+data class CalibrationInfo(
+    @SerialName("active") val active: Boolean? = null,
+    @SerialName("stage") val stage: Int? = null,
+    @SerialName("info") val info: Int? = null,
+    @SerialName("result_known") val resultKnown: Boolean? = null,
+    @SerialName("result_ok") val resultOk: Boolean? = null,
+)
+
+@Serializable
 data class SettingsInfo(
     @SerialName("air_temperature_min_c10") val airTemperatureMinC10: Int? = null,
     @SerialName("air_temperature_max_c10") val airTemperatureMaxC10: Int? = null,
@@ -150,6 +211,8 @@ data class I2cDevicesInfo(
     @SerialName("heater_pump") val heaterPump: Boolean? = null,
     @SerialName("fan_pump") val fanPump: Boolean? = null,
     @SerialName("rtc") val rtc: Boolean? = null,
+    @SerialName("ph") val ph: Boolean? = null,
+    @SerialName("tds") val tds: Boolean? = null,
 )
 
 @Serializable

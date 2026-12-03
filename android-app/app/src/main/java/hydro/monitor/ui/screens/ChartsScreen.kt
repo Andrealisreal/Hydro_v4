@@ -132,6 +132,24 @@ fun ChartsScreen(viewModel: HydroMonitorViewModel) {
                 hours = hours,
                 color = HydroTeal,
             )
+            TelemetryChart(
+                title = stringResource(R.string.chart_ph),
+                unit = stringResource(R.string.chart_ph_unit),
+                metric = TelemetryMetric.PH,
+                samples = visibleSamples,
+                window = window,
+                hours = hours,
+                color = HydroBlue,
+            )
+            TelemetryChart(
+                title = stringResource(R.string.chart_tds_ppm),
+                unit = stringResource(R.string.chart_ppm_unit),
+                metric = TelemetryMetric.TDS_PPM,
+                samples = visibleSamples,
+                window = window,
+                hours = hours,
+                color = HydroTeal,
+            )
         }
     }
 }

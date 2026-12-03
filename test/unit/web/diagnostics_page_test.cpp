@@ -61,6 +61,13 @@ StatusSnapshot makeSnapshot() {
   snapshot.climate_present = true;
   snapshot.climate_temperature_c10 = 247;
   snapshot.climate_humidity_centi_percent = 5834;
+  snapshot.water_quality.ph_present = true;
+  snapshot.water_quality.ph_status = hydro::sensors::WaterQualityStatus::kOk;
+  snapshot.water_quality.ph_milli = 7125;
+  snapshot.water_quality.tds_present = true;
+  snapshot.water_quality.tds_status = hydro::sensors::WaterQualityStatus::kOk;
+  snapshot.water_quality.tds_ppm = 1250;
+  snapshot.water_quality.tds_ec_milli_mscm = 2500;
   snapshot.i2c_mask = 0x0F;
   snapshot.i2c_polls = 12;
 
@@ -157,6 +164,15 @@ HYDRO_TEST(DiagnosticsPage, Format_page_hasUtf8AndRussianTitle) {
   HYDRO_CHECK(contains(buffer, "<meta charset=\"utf-8\">"));
   HYDRO_CHECK(contains(buffer, "<html lang=\"ru\">"));
   HYDRO_CHECK(contains(buffer, "Гидропоника"));
+}
+
+HYDRO_TEST(DiagnosticsPage, Format_page_hasWaterQualityDiagnostics) {
+  char buffer[kDiagnosticsPageCapacity] = {};
+  size_t length = 0;
+  HYDRO_CHECK(formatDiagnosticsPage(makeSnapshot(), buffer, sizeof(buffer), length));
+  HYDRO_CHECK(contains(buffer, "Качество воды · pH и TDS"));
+  HYDRO_CHECK(contains(buffer, "pH: текущее"));
+  HYDRO_CHECK(contains(buffer, "TDS: PPM по шкале 500"));
 }
 
 HYDRO_TEST(DiagnosticsPage, Format_page_hasNoExternalResources) {

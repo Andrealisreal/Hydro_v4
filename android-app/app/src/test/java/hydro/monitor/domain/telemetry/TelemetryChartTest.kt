@@ -32,6 +32,22 @@ class TelemetryChartTest {
     }
 
     @Test
+    fun `points expose ph and ppm values`() {
+        val samples = listOf(sample(1_000L, ph = 7125, ppm = 1250))
+
+        assertEquals(listOf(7.125), samples.pointsFor(TelemetryMetric.PH).map { it.value })
+        assertEquals(listOf(1250.0), samples.pointsFor(TelemetryMetric.TDS_PPM).map { it.value })
+    }
+
+    @Test
+    fun `ph chart uses fixed zero to fourteen scale`() {
+        val scale = chartScale(listOf(TelemetryPoint(1_000L, 7.1)), TelemetryMetric.PH)
+
+        assertEquals(0.0, scale?.minimum)
+        assertEquals(14.0, scale?.maximum)
+    }
+
+    @Test
     fun `chart scale uses fixed humidity range`() {
         val scale = chartScale(
             listOf(TelemetryPoint(1_000L, 48.2), TelemetryPoint(2_000L, 52.7)),
@@ -68,8 +84,14 @@ class TelemetryChartTest {
         assertEquals(10L * HOUR_MS + 30L * 60L * 1_000L, window?.endMs)
     }
 
-    private fun sample(timestamp: Long, liquid: Int? = null, air: Int? = null, humidity: Int? = null) =
-        TelemetrySample(timestamp, liquid, air, humidity)
+    private fun sample(
+        timestamp: Long,
+        liquid: Int? = null,
+        air: Int? = null,
+        humidity: Int? = null,
+        ph: Int? = null,
+        ppm: Int? = null,
+    ) = TelemetrySample(timestamp, liquid, air, humidity, ph, ppm)
 
     private companion object {
         const val HOUR_MS = 60L * 60L * 1_000L

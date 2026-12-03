@@ -227,6 +227,18 @@ private fun SensorsSection(status: HydroStatus) {
             alarm = temperature?.suspect == true,
         )
         StatusRow(
+            stringResource(R.string.dashboard_ph),
+            status.waterQuality?.ph?.value?.let { "%.3f pH".format(java.util.Locale.ROOT, it) }
+                ?: "нет данных",
+            alarm = status.waterQuality?.ph?.status != "ok",
+        )
+        StatusRow(
+            stringResource(R.string.dashboard_tds_ppm),
+            status.waterQuality?.tds?.takeIf { it.status == "ok" }?.ppm?.let { "$it ppm" }
+                ?: "нет данных",
+            alarm = status.waterQuality?.tds?.status != "ok",
+        )
+        StatusRow(
             stringResource(R.string.dashboard_low_level),
             MonitorTextFormatter.triggered(floats?.minTriggered),
             alarm = floats?.minTriggered == true,
@@ -300,7 +312,6 @@ private fun I2cSection(status: HydroStatus) {
             MonitorTextFormatter.i2cDevice(status.climate?.present),
             alarm = status.climate?.present == false,
         )
-        StatusRow(stringResource(R.string.dashboard_i2c_bus), "SDA 21 · SCL 22")
         StatusRow(
             stringResource(R.string.dashboard_i2c_light),
             MonitorTextFormatter.i2cDevice(devices?.light),
@@ -320,6 +331,16 @@ private fun I2cSection(status: HydroStatus) {
             stringResource(R.string.dashboard_i2c_rtc),
             MonitorTextFormatter.i2cDevice(devices?.rtc),
             alarm = devices?.rtc == false,
+        )
+        StatusRow(
+            stringResource(R.string.dashboard_i2c_ph),
+            MonitorTextFormatter.i2cDevice(devices?.ph ?: status.waterQuality?.ph?.present),
+            alarm = devices?.ph == false || status.waterQuality?.ph?.present == false,
+        )
+        StatusRow(
+            stringResource(R.string.dashboard_i2c_tds),
+            MonitorTextFormatter.i2cDevice(devices?.tds ?: status.waterQuality?.tds?.present),
+            alarm = devices?.tds == false || status.waterQuality?.tds?.present == false,
         )
     }
 }

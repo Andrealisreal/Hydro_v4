@@ -57,6 +57,20 @@ const char* temperatureStatusText(sensors::TempStatus status) noexcept {
   return "неизвестно";
 }
 
+const char* waterQualityStatusText(sensors::WaterQualityStatus status) noexcept {
+  switch (status) {
+    case sensors::WaterQualityStatus::kOk:
+      return "в норме";
+    case sensors::WaterQualityStatus::kDisconnected:
+      return "модуль не найден";
+    case sensors::WaterQualityStatus::kOutOfRange:
+      return "значение вне диапазона";
+    case sensors::WaterQualityStatus::kNoData:
+      return "нет данных";
+  }
+  return "неизвестно";
+}
+
 const char* climateTemperatureState(const StatusSnapshot& snapshot) noexcept {
   if (snapshot.climate_status != sensors::ClimateStatus::kOk) {
     return "нет данных";
@@ -223,6 +237,23 @@ bool formatMonitorPage(const StatusSnapshot& snapshot, char* out, size_t capacit
               snapshot.climate_present ? "нет данных" : "датчик не найден", "bad");
     appendRow(text, "Влажность воздуха", "v-climate-humidity", "нет данных", "bad");
   }
+  if (snapshot.water_quality.ph_status == sensors::WaterQualityStatus::kOk) {
+    std::snprintf(value, sizeof(value), "%u.%03u pH",
+                  static_cast<unsigned>(snapshot.water_quality.ph_milli / 1000),
+                  static_cast<unsigned>(snapshot.water_quality.ph_milli % 1000));
+    appendRow(text, "pH жидкости", "v-water-ph", value);
+  } else {
+    appendRow(text, "pH жидкости", "v-water-ph",
+              waterQualityStatusText(snapshot.water_quality.ph_status), "bad");
+  }
+  if (snapshot.water_quality.tds_status == sensors::WaterQualityStatus::kOk) {
+    std::snprintf(value, sizeof(value), "%u ppm",
+                  static_cast<unsigned>(snapshot.water_quality.tds_ppm));
+    appendRow(text, "TDS / PPM (шкала 500)", "v-water-ppm", value);
+  } else {
+    appendRow(text, "TDS / PPM (шкала 500)", "v-water-ppm",
+              waterQualityStatusText(snapshot.water_quality.tds_status), "bad");
+  }
   appendRow(text, "Состояние температуры воздуха", "v-climate-temp-state",
             climateTemperatureState(snapshot));
   appendRow(text, "Состояние влажности воздуха", "v-climate-humidity-state",
@@ -254,6 +285,10 @@ bool formatMonitorPage(const StatusSnapshot& snapshot, char* out, size_t capacit
             pump_known ? "ok" : "bad");
   appendRow(text, "Часы RTC DS1307 0x68", "v-i2c-rtc", i2cDeviceText(rtc_known),
             rtc_known ? "ok" : "bad");
+  appendRow(text, "Модуль pH 0x11", "v-i2c-ph", i2cDeviceText(snapshot.water_quality.ph_present),
+            snapshot.water_quality.ph_present ? "ok" : "bad");
+  appendRow(text, "Модуль TDS 0x12", "v-i2c-tds", i2cDeviceText(snapshot.water_quality.tds_present),
+            snapshot.water_quality.tds_present ? "ok" : "bad");
   text.append("</dl>\n</section>\n");
 
   text.append("<section>\n<h2>Нагрузки</h2>\n<dl>\n");

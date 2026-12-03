@@ -35,6 +35,10 @@ StatusSnapshot makeSnapshot() {
   snapshot.climate_present = true;
   snapshot.climate_temperature_c10 = 247;
   snapshot.climate_humidity_centi_percent = 5834;
+  snapshot.water_quality.ph_status = hydro::sensors::WaterQualityStatus::kOk;
+  snapshot.water_quality.ph_milli = 7125;
+  snapshot.water_quality.tds_status = hydro::sensors::WaterQualityStatus::kOk;
+  snapshot.water_quality.tds_ppm = 1250;
   snapshot.i2c_mask = 0x0F;
   snapshot.load_light = true;
   snapshot.load_heater = false;
@@ -115,6 +119,8 @@ HYDRO_TEST(MonitorPage, Format_page_movesTechnicalFieldsToDiagnostics) {
   HYDRO_CHECK(contains(buffer, "23.4 °C"));
   HYDRO_CHECK(contains(buffer, "24.7 °C"));
   HYDRO_CHECK(contains(buffer, "58.34 %"));
+  HYDRO_CHECK(contains(buffer, "7.125 pH"));
+  HYDRO_CHECK(contains(buffer, "1250 ppm"));
   HYDRO_CHECK(contains(buffer, "192.168.1.173"));
 }
 

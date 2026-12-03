@@ -7,6 +7,8 @@ enum class TelemetryMetric {
     LIQUID_TEMPERATURE,
     AIR_TEMPERATURE,
     HUMIDITY,
+    PH,
+    TDS_PPM,
 }
 
 /** A value ready for plotting after invalid/missing readings have been removed. */
@@ -44,6 +46,8 @@ fun TelemetrySample.valueFor(metric: TelemetryMetric): Double? = when (metric) {
     TelemetryMetric.LIQUID_TEMPERATURE -> liquidTemperatureC10?.div(10.0)
     TelemetryMetric.AIR_TEMPERATURE -> airTemperatureC10?.div(10.0)
     TelemetryMetric.HUMIDITY -> humidityCentiPercent?.div(100.0)
+    TelemetryMetric.PH -> phMilli?.div(1000.0)
+    TelemetryMetric.TDS_PPM -> tdsPpm?.toDouble()
 }
 
 fun List<TelemetrySample>.pointsFor(metric: TelemetryMetric): List<TelemetryPoint> =
@@ -59,6 +63,9 @@ fun chartScale(points: List<TelemetryPoint>, metric: TelemetryMetric): ChartScal
             maximum = 100.0,
             labels = listOf(0.0, 25.0, 50.0, 75.0, 100.0),
         )
+    }
+    if (metric == TelemetryMetric.PH) {
+        return ChartScale(0.0, 14.0, listOf(0.0, 3.5, 7.0, 10.5, 14.0))
     }
 
     val dataMinimum = points.minOf { it.value }

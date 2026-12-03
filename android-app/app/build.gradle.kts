@@ -20,10 +20,10 @@ val stagingUpdatePublicKey = providers.environmentVariable("HYDRO_UPDATE_PUBLIC_
     .replace("\"", "\\\"")
 
 val appVersionName = providers.environmentVariable("HYDRO_APP_VERSION_NAME")
-    .orElse("0.5.20")
+    .orElse("0.5.21")
     .get()
 val appVersionCode = providers.environmentVariable("HYDRO_APP_VERSION_CODE")
-    .orElse("19")
+    .orElse("20")
     .get()
     .toInt()
 

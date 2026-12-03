@@ -8,6 +8,7 @@
 #include "hydro/sensors/climate.hpp"
 #include "hydro/sensors/line_probe.hpp"
 #include "hydro/sensors/temperature.hpp"
+#include "hydro/sensors/water_quality.hpp"
 #include "hydro/service/service_mode.hpp"
 #include "hydro/settings/settings.hpp"
 #include "hydro/time/time_manager.hpp"
@@ -133,18 +134,19 @@ struct StatusSnapshot {
   uint8_t temperature_scratchpad[9];            ///< Последние прочитанные байты скрэтпада.
   bool temperature_parasite;                    ///< Датчик питается от линии данных.
   // AHT10 на I²C 0x38: необязательный датчик климата.
-  sensors::ClimateStatus climate_status;    ///< Исход последнего чтения AHT10.
-  int16_t climate_temperature_c10;          ///< Температура воздуха, десятые доли °C.
-  uint16_t climate_humidity_centi_percent;  ///< Влажность, сотые доли процента.
-  bool climate_suspect;                     ///< Идёт окно удержания значения.
-  uint32_t climate_grace_remaining_ms;      ///< Остаток окна удержания.
-  uint32_t climate_reads;                   ///< Число попыток чтения.
-  uint32_t climate_updates;                 ///< Число достоверных чтений.
-  uint32_t climate_failures;                ///< Число неудачных чтений.
-  bool climate_present;                     ///< AHT10 ответил на адресе 0x38.
-  uint8_t i2c_mask;                         ///< Маска ответивших устройств I²C.
-  bool i2c_critical;                        ///< Потерян критичный модуль нагрузок.
-  uint32_t i2c_polls;                       ///< Сколько раз опрошена шина I²C.
+  sensors::ClimateStatus climate_status;        ///< Исход последнего чтения AHT10.
+  int16_t climate_temperature_c10;              ///< Температура воздуха, десятые доли °C.
+  uint16_t climate_humidity_centi_percent;      ///< Влажность, сотые доли процента.
+  bool climate_suspect;                         ///< Идёт окно удержания значения.
+  uint32_t climate_grace_remaining_ms;          ///< Остаток окна удержания.
+  uint32_t climate_reads;                       ///< Число попыток чтения.
+  uint32_t climate_updates;                     ///< Число достоверных чтений.
+  uint32_t climate_failures;                    ///< Число неудачных чтений.
+  bool climate_present;                         ///< AHT10 ответил на адресе 0x38.
+  uint8_t i2c_mask;                             ///< Маска ответивших устройств I²C.
+  bool i2c_critical;                            ///< Потерян критичный модуль нагрузок.
+  uint32_t i2c_polls;                           ///< Сколько раз опрошена шина I²C.
+  sensors::WaterQualitySnapshot water_quality;  ///< pH и TDS/EC.
 
   // Нагрузки: состояние, записанное в модули.
   bool load_light;         ///< Освещение включено.
