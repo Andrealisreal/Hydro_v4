@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Original vector water-drop mark, created for this application. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,14C39,31 29,43 29,57C29,73 40,84 54,84S79,73 79,57C79,43 69,31 54,14ZM54,77C44,77 37,69 37,57C37,49 42,40 54,25C66,40 71,49 71,57C71,69 64,77 54,77ZM59,46C55,50 52,54 52,59C52,63 55,66 59,66C65,64 68,60 68,55C68,51 65,47 59,46Z" />
+</vector>

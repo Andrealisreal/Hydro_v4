@@ -1,0 +1,17 @@
+# Android/Gradle generated files.
+.gradle/
+.kotlin/
+build/
+*/build/
+local.properties
+
+# Local signing and secret material.
+*.jks
+*.keystore
+secrets.properties
+*.p12
+
+# IDE files.
+.idea/
+*.iml
+captures/

@@ -1,0 +1,66 @@
+# OS, IDE and local settings.
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.user
+*.suo
+*.pdb
+
+# Build output, caches and local tools.
+.pio/
+.tools/
+artifacts/
+platformio.staging.ini
+android-app/.gradle/
+android-app/.kotlin/
+android-app/**/build/
+android-app/local.properties
+test/__pycache__/
+
+# Temporary files and logs.
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*.dmp
+*.dump
+*.core
+*.cache
+
+# Secrets and credentials.
+.env
+.env.*
+*.env
+AGENTS.md
+.clinerules/
+docs/PASSWD.md
+include/secrets.h
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Internal documentation and local-only notes.
+docs/
+android-app/docs/
+android-app/README.md
+test/README
+
+# Release, flashing and deployment helpers are retained locally only.
+scripts/flash.ps1
+scripts/create_staging_release.ps1
+scripts/build_production_*.ps1
+scripts/publish_*.ps1
+
+# Upstream-only examples/tests from the vendored MQTT library.
+lib/PubSubClient/examples/
+lib/PubSubClient/tests/
+lib/PubSubClient/CHANGES.txt
+lib/PubSubClient/README.md
+lib/PubSubClient/keywords.txt
+lib/OneWire/docs/
