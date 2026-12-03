@@ -310,7 +310,7 @@ class ControllerUpdateClient(private val transport: ControllerUpdateTransport) {
         }
         val commitStatus = Regex("\"commit_status\"\\s*:\\s*(\\d+)").find(body)?.groupValues?.get(1)?.toIntOrNull()
         when (commitStatus) {
-            5 -> return ControllerUpdateFailure.SAFE_STATE_REQUIRED
+            5 -> return ControllerUpdateFailure.LOW_LEVEL_LATCHED
             6 -> return ControllerUpdateFailure.SERVICE_ACTIVE
             7 -> return ControllerUpdateFailure.SAFE_STATE_REQUIRED
         }

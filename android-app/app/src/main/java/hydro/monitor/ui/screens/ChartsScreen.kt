@@ -66,7 +66,6 @@ fun ChartsScreen(viewModel: HydroMonitorViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -76,80 +75,94 @@ fun ChartsScreen(viewModel: HydroMonitorViewModel) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium,
         )
-        GlassCard {
-            Text(
-                stringResource(R.string.charts_range, hours),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Slider(
-                value = hours.toFloat(),
-                onValueChange = { hours = it.toInt().coerceIn(MIN_CHART_HOURS, MAX_CHART_HOURS) },
-                valueRange = MIN_CHART_HOURS.toFloat()..MAX_CHART_HOURS.toFloat(),
-                steps = MAX_CHART_HOURS - MIN_CHART_HOURS - 1,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(stringResource(R.string.charts_range_min), style = MaterialTheme.typography.labelSmall)
-                Text(stringResource(R.string.charts_range_max), style = MaterialTheme.typography.labelSmall)
-            }
-        }
+        ChartRangeSelector(hours) { hours = it }
 
-        if (visibleSamples.isEmpty()) {
-            GlassCard {
-                Text(stringResource(R.string.charts_no_data), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(R.string.charts_waiting),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 6.dp),
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (visibleSamples.isEmpty()) {
+                GlassCard {
+                    Text(stringResource(R.string.charts_no_data), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(R.string.charts_waiting),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+            } else {
+                TelemetryChart(
+                    title = stringResource(R.string.chart_liquid_temperature),
+                    unit = stringResource(R.string.chart_temperature_unit),
+                    metric = TelemetryMetric.LIQUID_TEMPERATURE,
+                    samples = visibleSamples,
+                    window = window,
+                    hours = hours,
+                    color = HydroBlue,
+                )
+                TelemetryChart(
+                    title = stringResource(R.string.chart_air_temperature),
+                    unit = stringResource(R.string.chart_temperature_unit),
+                    metric = TelemetryMetric.AIR_TEMPERATURE,
+                    samples = visibleSamples,
+                    window = window,
+                    hours = hours,
+                    color = HydroGreen,
+                )
+                TelemetryChart(
+                    title = stringResource(R.string.chart_humidity),
+                    unit = stringResource(R.string.chart_humidity_unit),
+                    metric = TelemetryMetric.HUMIDITY,
+                    samples = visibleSamples,
+                    window = window,
+                    hours = hours,
+                    color = HydroTeal,
+                )
+                TelemetryChart(
+                    title = stringResource(R.string.chart_ph),
+                    unit = stringResource(R.string.chart_ph_unit),
+                    metric = TelemetryMetric.PH,
+                    samples = visibleSamples,
+                    window = window,
+                    hours = hours,
+                    color = HydroBlue,
+                )
+                TelemetryChart(
+                    title = stringResource(R.string.chart_tds_ppm),
+                    unit = stringResource(R.string.chart_ppm_unit),
+                    metric = TelemetryMetric.TDS_PPM,
+                    samples = visibleSamples,
+                    window = window,
+                    hours = hours,
+                    color = HydroTeal,
                 )
             }
-        } else {
-            TelemetryChart(
-                title = stringResource(R.string.chart_liquid_temperature),
-                unit = stringResource(R.string.chart_temperature_unit),
-                metric = TelemetryMetric.LIQUID_TEMPERATURE,
-                samples = visibleSamples,
-                window = window,
-                hours = hours,
-                color = HydroBlue,
-            )
-            TelemetryChart(
-                title = stringResource(R.string.chart_air_temperature),
-                unit = stringResource(R.string.chart_temperature_unit),
-                metric = TelemetryMetric.AIR_TEMPERATURE,
-                samples = visibleSamples,
-                window = window,
-                hours = hours,
-                color = HydroGreen,
-            )
-            TelemetryChart(
-                title = stringResource(R.string.chart_humidity),
-                unit = stringResource(R.string.chart_humidity_unit),
-                metric = TelemetryMetric.HUMIDITY,
-                samples = visibleSamples,
-                window = window,
-                hours = hours,
-                color = HydroTeal,
-            )
-            TelemetryChart(
-                title = stringResource(R.string.chart_ph),
-                unit = stringResource(R.string.chart_ph_unit),
-                metric = TelemetryMetric.PH,
-                samples = visibleSamples,
-                window = window,
-                hours = hours,
-                color = HydroBlue,
-            )
-            TelemetryChart(
-                title = stringResource(R.string.chart_tds_ppm),
-                unit = stringResource(R.string.chart_ppm_unit),
-                metric = TelemetryMetric.TDS_PPM,
-                samples = visibleSamples,
-                window = window,
-                hours = hours,
-                color = HydroTeal,
-            )
+        }
+    }
+}
+
+/** Fixed range control kept outside the chart scroll container so it stays visible. */
+@Composable
+internal fun ChartRangeSelector(hours: Int, onHoursChanged: (Int) -> Unit) {
+    GlassCard {
+        Text(
+            stringResource(R.string.charts_range, hours),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Slider(
+            value = hours.toFloat(),
+            onValueChange = { onHoursChanged(it.toInt().coerceIn(MIN_CHART_HOURS, MAX_CHART_HOURS)) },
+            valueRange = MIN_CHART_HOURS.toFloat()..MAX_CHART_HOURS.toFloat(),
+            steps = MAX_CHART_HOURS - MIN_CHART_HOURS - 1,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(stringResource(R.string.charts_range_min), style = MaterialTheme.typography.labelSmall)
+            Text(stringResource(R.string.charts_range_max), style = MaterialTheme.typography.labelSmall)
         }
     }
 }

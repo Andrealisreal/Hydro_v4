@@ -34,6 +34,7 @@ import hydro.monitor.R
 import hydro.monitor.domain.model.HydroStatus
 import hydro.monitor.domain.update.AppUpdateInfo
 import hydro.monitor.domain.update.ControllerUpdateInfo
+import hydro.monitor.domain.update.ControllerUpdateFailure
 import hydro.monitor.domain.update.UpdateAvailability
 import hydro.monitor.domain.update.UpdateArtifactState
 import hydro.monitor.domain.update.UpdateCheckStatus
@@ -157,6 +158,30 @@ private fun failureText(failure: UpdateCheckFailure): String = when (failure) {
 }
 
 @Composable
+private fun controllerFailureText(failure: ControllerUpdateFailure): String = when (failure) {
+    ControllerUpdateFailure.INVALID_IP -> stringResource(R.string.updates_controller_failure_invalid_ip)
+    ControllerUpdateFailure.NETWORK -> stringResource(R.string.updates_controller_failure_network)
+    ControllerUpdateFailure.PIN_REJECTED -> stringResource(R.string.updates_controller_failure_pin_rejected)
+    ControllerUpdateFailure.PIN_LOCKED -> stringResource(R.string.updates_controller_failure_pin_locked)
+    ControllerUpdateFailure.MANIFEST_INVALID -> stringResource(R.string.updates_controller_failure_manifest)
+    ControllerUpdateFailure.KEY_NOT_CONFIGURED -> stringResource(R.string.updates_controller_failure_key)
+    ControllerUpdateFailure.SIGNATURE_INVALID -> stringResource(R.string.updates_controller_failure_signature)
+    ControllerUpdateFailure.INCOMPATIBLE -> stringResource(R.string.updates_controller_failure_incompatible)
+    ControllerUpdateFailure.HASH_MISMATCH -> stringResource(R.string.updates_controller_failure_hash)
+    ControllerUpdateFailure.UPLOAD_TOO_LARGE -> stringResource(R.string.updates_controller_failure_upload_too_large)
+    ControllerUpdateFailure.SAFE_STATE_REQUIRED -> stringResource(R.string.updates_controller_failure_safe_state)
+    ControllerUpdateFailure.LOW_LEVEL_LATCHED -> stringResource(R.string.updates_controller_failure_low_level)
+    ControllerUpdateFailure.SERVICE_ACTIVE -> stringResource(R.string.updates_controller_failure_service)
+    ControllerUpdateFailure.SESSION_EXPIRED -> stringResource(R.string.updates_controller_failure_session_expired)
+    ControllerUpdateFailure.SESSION_RECOVERY_DISCARDED -> stringResource(R.string.updates_controller_failure_recovery_discarded)
+    ControllerUpdateFailure.UPLOAD_ABORTED -> stringResource(R.string.updates_controller_failure_upload_aborted)
+    ControllerUpdateFailure.CONTROLLER_ERROR -> stringResource(R.string.updates_controller_failure_controller)
+    ControllerUpdateFailure.UPDATE_STATUS_INVALID -> stringResource(R.string.updates_controller_failure_status)
+    ControllerUpdateFailure.REBOOT_TIMEOUT -> stringResource(R.string.updates_controller_failure_reboot_timeout)
+    ControllerUpdateFailure.REBOOT_VERSION_MISMATCH -> stringResource(R.string.updates_controller_failure_reboot_version)
+}
+
+@Composable
 private fun AppUpdateCard(
     candidate: AppUpdateInfo?,
     updateState: UpdateState,
@@ -264,7 +289,11 @@ private fun ControllerUpdateCard(
             ) { Text(stringResource(R.string.updates_flash_controller)) }
         }
         updateState.controllerFailure?.let { failure ->
-            Text(failure.name, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 6.dp))
+            Text(
+                controllerFailureText(failure),
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(top = 6.dp),
+            )
         }
     }
 }

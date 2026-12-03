@@ -125,6 +125,22 @@ class ControllerUpdateClientTest {
     }
 
     @Test
+    fun `low level latch commit status is mapped to actionable failure`() = runBlocking {
+        val transport = FakeTransport(commitReply = HttpReply(409, "{\"commit_status\":5}"))
+        val result = client(transport).update(info(), "123456", File("firmware.bin"))
+
+        assertEquals(ControllerUpdateFailure.LOW_LEVEL_LATCHED, (result as ControllerUpdateResult.Failure).reason)
+    }
+
+    @Test
+    fun `running load commit status is mapped to safe state failure`() = runBlocking {
+        val transport = FakeTransport(commitReply = HttpReply(409, "{\"commit_status\":7}"))
+        val result = client(transport).update(info(), "123456", File("firmware.bin"))
+
+        assertEquals(ControllerUpdateFailure.SAFE_STATE_REQUIRED, (result as ControllerUpdateResult.Failure).reason)
+    }
+
+    @Test
     fun `transport abort status is mapped`() = runBlocking {
         val transport = FakeTransport(
             uploadReply = HttpReply(400, "{\"write_status\":7}"),
@@ -322,6 +338,7 @@ class ControllerUpdateClientTest {
         private val infoReplies: List<HttpReply> = listOf(infoReply),
         private val uploadReply: HttpReply = HttpReply(200, "{\"accepted\":true}"),
         private val uploadException: IOException? = null,
+        private val commitReply: HttpReply = HttpReply(200, "{\"accepted\":true}"),
         private val cancelReply: HttpReply = HttpReply(200, "{\"accepted\":true}"),
     ) : ControllerUpdateTransport {
         var requests = 0
@@ -335,7 +352,7 @@ class ControllerUpdateClientTest {
                 path == "/api/update/info" -> infoReplies.getOrElse(infoReplyIndex++) { infoReplies.last() }
                 path.startsWith("/api/update/status") -> statusReply
                 path == "/api/update/session" -> sessionReply
-                path.startsWith("/api/update/commit") -> HttpReply(200, "{\"accepted\":true}")
+                path.startsWith("/api/update/commit") -> commitReply
                 path.startsWith("/api/update/cancel") -> cancelReply
                 else -> HttpReply(200, "{}")
             }
